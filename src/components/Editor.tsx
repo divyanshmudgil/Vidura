@@ -1,6 +1,7 @@
 'use client'
 
 import { useEditor, EditorContent } from '@tiptap/react'
+import { Editor as TiptapEditor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Callout } from '@/extensions/Callout'
 import { useState, useEffect } from 'react'
@@ -23,7 +24,6 @@ import {
 } from 'lucide-react'
 import FloatingInstructionInput from './FloatingInstructionInput'
 import { aiDiffPluginKey, createAIDiffPlugin } from '@/lib/editor/extensions/aiDiffPlugin'
-import { applyDiffDecorations } from '@/lib/editor/utils/applyDiffDecorations'
 import { applyStrikethroughDecoration } from '@/lib/editor/utils/applyStrikethroughDecoration'
 import { Decoration } from 'prosemirror-view'
 import { toast } from "sonner";
@@ -63,9 +63,6 @@ export default function Editor() {
     to: number
     originalText: string
   } | null>(null)
-  const [suggestionCoords, setSuggestionCoords] = useState<{ top: number; left: number } | null>(null)
-  const [hintCoords, setHintCoords] = useState<{ top: number; left: number } | null>(null)
-  const [showHint, setShowHint] = useState(false)
   const [showSparkle, setShowSparkle] = useState(false)
   const [sparkleCoords, setSparkleCoords] = useState<{ top: number; left: number } | null>(null)
   const [sparkleSelection, setSparkleSelection] = useState<{ from: number; to: number } | null>(null)
@@ -119,28 +116,7 @@ export default function Editor() {
 
   useEffect(() => {
     if (!editor) return
-  
-    const handler = () => {
-      const { from, to } = editor.state.selection
-      if (from !== to) {
-        const coords = editor.view.coordsAtPos(from)
-        setHintCoords(coords)
-        setShowHint(true)
-  
-        setTimeout(() => setShowHint(false), 3000)
-      }
-    }
-  
-    editor.on('selectionUpdate', handler)
-  
-    return () => {
-      editor.off('selectionUpdate', handler)
-    }
-  }, [editor])
 
-  useEffect(() => {
-    if (!editor) return
-  
     const handleSelection = () => {
       const { from, to } = editor.state.selection
   
@@ -218,58 +194,14 @@ export default function Editor() {
 
   if (!editor) return null
 
-  function isValidSelection(editor: any): boolean {
+  function isValidSelection(editor: TiptapEditor | null): boolean {
+    if (!editor) return false
+
     const { from, to } = editor.state.selection
     const $from = editor.state.doc.resolve(from)
     const $to = editor.state.doc.resolve(to)
-  
+
     return $from.sameParent($to)
-  }
-  
-  
-
-  const handleInstructionSubmit = async (instruction: string) => {
-    const { from, to } = editor.state.selection
-    const selectedText = editor.state.doc.textBetween(from, to, ' ')
-
-    console.log('User instruction:', instruction)
-    
-    try {
-      const response = await fetch('/api/inline-edit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ instruction, selectedText }),
-      })
-  
-      if (!response.ok) {
-        throw new Error('AI request failed')
-      }
-  
-      const { revisedText } = await response.json()
-      console.log('AI revised text:', revisedText)
-  
-      if (!revisedText) return
-
-      applyStrikethroughDecoration({ editor, from, to })
-
-      setDiffSuggestion({
-        revisedText,
-        from,
-        to,
-        originalText: selectedText,
-      })
-
-      const coords = editor.view.coordsAtPos(from)
-      setSuggestionCoords(coords)
-
-
-    } catch (err) {
-      console.error('AI error:', err)
-      toast.error("AI failed. Try again.")
-    } 
-    finally {
-      setShowInput(false)
-    }
   }
 
   const handleAccept = () => {
@@ -294,7 +226,6 @@ export default function Editor() {
     )
 
     setDiffSuggestion(null)
-    setSuggestionCoords(null)
 
     toast.success("Suggestion applied");
 
@@ -303,21 +234,16 @@ export default function Editor() {
         editor.state.tr.setMeta(aiDiffPluginKey, { type: 'CLEAR_DIFF_DECORATIONS' })
       )
     }, 2000)
-    
-      setDiffSuggestion(null)
-      setSuggestionCoords(null)
   }
-  
+
   const handleReject = () => {
     editor.view.dispatch(
       editor.state.tr.setMeta(aiDiffPluginKey, { type: 'CLEAR_DIFF_DECORATIONS' })
     )
 
     toast.error("Suggestion dismissed");
-    
-  
+
     setDiffSuggestion(null)
-    setSuggestionCoords(null)
   }
   
   const { from, to } = editor.state.selection

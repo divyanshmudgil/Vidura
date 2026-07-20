@@ -1,7 +1,14 @@
-import { Extension } from '@tiptap/core'
-import Suggestion from '@tiptap/suggestion'
+import { Editor, Extension, Range } from '@tiptap/core'
+import Suggestion, { SuggestionProps } from '@tiptap/suggestion'
 import { ReactRenderer } from '@tiptap/react'
 import { SlashCommandMenu } from '@/components/SlashCommandMenu'
+
+interface CalloutItem {
+  title: string
+  calloutType: string
+}
+
+type SelectedCalloutItem = CalloutItem & { range: Range }
 
 export const SlashCommand = Extension.create({
   name: 'slash-command',
@@ -16,7 +23,7 @@ export const SlashCommand = Extension.create({
           { title: 'Warning', calloutType: 'warning' },
           { title: 'Error', calloutType: 'error' },
         ],
-        command: ({ editor, props }: any) => {
+        command: ({ editor, props }: { editor: Editor; props: SelectedCalloutItem }) => {
           const { calloutType, range } = props
           if (!calloutType || !range) return
 
@@ -44,14 +51,13 @@ export const SlashCommand = Extension.create({
         
         
         render: () => {
-          let reactRenderer: any = null
+          let reactRenderer: ReactRenderer | null = null
           let selectedIndex = 0
           let keyHandler: (e: KeyboardEvent) => void
 
           return {
-            onStart: (props: any) => {
+            onStart: (props: SuggestionProps<CalloutItem, SelectedCalloutItem>) => {
               selectedIndex = 0
-              const { range } = props
 
               const selectItem = () => {
                 const selectedItem = props.items[selectedIndex]
@@ -89,8 +95,8 @@ export const SlashCommand = Extension.create({
                 props: {
                   items: props.items,
                   selectedIndex,
-                  command: (item: any) => props.command({ ...item, range : props.range }),
-                  clientRect: props.clientRect(),
+                  command: (item: CalloutItem) => props.command({ ...item, range: props.range }),
+                  clientRect: props.clientRect?.() ?? null,
                 },
                 editor: props.editor,
               })
@@ -98,10 +104,10 @@ export const SlashCommand = Extension.create({
               document.addEventListener('keydown', keyHandler)
             },
 
-            onUpdate(props: any) {
+            onUpdate(props: SuggestionProps<CalloutItem, SelectedCalloutItem>) {
               reactRenderer?.updateProps({
                 items: props.items,
-                clientRect: props.clientRect(),
+                clientRect: props.clientRect?.() ?? null,
               })
             },
 

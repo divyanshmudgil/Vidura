@@ -1,4 +1,4 @@
-import { Decoration, DecorationSet } from 'prosemirror-view'
+import { Decoration } from 'prosemirror-view'
 import { Editor } from '@tiptap/core'
 import { aiDiffPluginKey } from '../extensions/aiDiffPlugin'
 

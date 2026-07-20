@@ -9,7 +9,19 @@ const icons = {
   error: <XCircle className="w-4 h-4 text-red-600" />,
 }
 
-export function SlashCommandMenu({ items, selectedIndex, command, clientRect }: any) {
+interface CalloutItem {
+  title: string
+  calloutType: string
+}
+
+interface SlashCommandMenuProps {
+  items: CalloutItem[]
+  selectedIndex: number
+  command: (item: CalloutItem | null) => void
+  clientRect: DOMRect | null
+}
+
+export function SlashCommandMenu({ items, selectedIndex, command, clientRect }: SlashCommandMenuProps) {
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest('[data-slash-menu]')) {
@@ -31,7 +43,7 @@ export function SlashCommandMenu({ items, selectedIndex, command, clientRect }: 
         left: clientRect.left + window.scrollX,
       }}
     >
-      {items.map((item: any, i: number) => (
+      {items.map((item, i: number) => (
         <div
           key={item.calloutType}
           onClick={() => command(item)}

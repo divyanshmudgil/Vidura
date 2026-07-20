@@ -1,7 +1,7 @@
 import { NodeViewWrapper, NodeViewContent } from '@tiptap/react'
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
-import { CommandProps } from '@tiptap/core'
+import { CommandProps, NodeViewProps } from '@tiptap/core'
 import {
   Info,
   CheckCircle2,
@@ -33,17 +33,10 @@ const calloutIcons: Record<string, React.ReactNode> = {
 }
 
 
-interface Props {
-  node: any
-  deleteNode: () => void
-  getPos: () => number
-  editor: any
-}
-
-export default function CalloutComponent({ node, deleteNode, getPos, editor }: Props) {
+export default function CalloutComponent({ node, getPos, editor }: NodeViewProps) {
   const [isActive, setIsActive] = useState(false)
   const { calloutType } = node.attrs
-  const [isDeleting, setIsDeleting] = useState(false)
+  const [isDeleting] = useState(false)
 
   
   useEffect(() => {
